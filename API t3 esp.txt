@@ -1,0 +1,119 @@
+BASE_URL:
+https://my-csc-*****-default-rtdb.firebaseio.com
+
+SYSTEM_ID:
+cushion_001
+
+DEVICE_KEY:
+cushion_001_7Qp9sL2xN8vR4mK6zT1a
+
+Accepted values:
+- mode: off | vibration | sound | led
+- status: normal | warning | hyperactivity
+- soundType: nature | rain | ocean | forest | night | heartbeat | whitenoise | womb
+- volume: 0-100
+- time: current epoch milliseconds
+- eventId: "evt_" + time
+
+
+1) GET MODE
+-----------
+GET:
+{BASE_URL}/systems/{SYSTEM_ID}/commands.json
+
+Response:
+{
+  "mode": "sound",
+  "vibration": false,
+  "sound": true,
+  "led": false,
+  "soundType": "forest",
+  "volume": 50,
+  "updatedAt": 1779970000000,
+  "updatedBy": "APP_UID_OR_hardware"
+}
+
+
+2) UPDATE MODE FROM ESP BUTTONS
+-------------------------------
+PATCH:
+{BASE_URL}/systems/{SYSTEM_ID}/commands.json
+
+Body template:
+{
+  "deviceKey": DEVICE_KEY,
+  "mode": mode,
+  "vibration": vibration,
+  "sound": sound,
+  "led": led,
+  "soundType": soundType,
+  "volume": volume,
+  "updatedAt": time,
+  "updatedBy": "hardware"
+}
+
+Examples:
+- off: mode="off", vibration=false, sound=false, led=false
+- vibration: mode="vibration", vibration=true, sound=false, led=false
+- sound: mode="sound", vibration=false, sound=true, led=false
+- led: mode="led", vibration=false, sound=false, led=true
+
+
+3) SEND MOVEMENT
+----------------
+PATCH:
+{BASE_URL}/systems/{SYSTEM_ID}.json
+
+Before sending:
+time = current epoch milliseconds
+eventId = "evt_" + time
+
+Normal body template:
+{
+  "sensors": {
+    "deviceKey": DEVICE_KEY,
+    "movement": movement,
+    "status": "normal",
+    "mode": mode,
+    "time": time
+  },
+  "movementHistory/" + eventId: {
+    "deviceKey": DEVICE_KEY,
+    "value": movement,
+    "status": "normal",
+    "mode": mode,
+    "time": time
+  }
+}
+
+Warning / hyperactivity body template:
+{
+  "sensors": {
+    "deviceKey": DEVICE_KEY,
+    "movement": movement,
+    "status": status,
+    "mode": mode,
+    "time": time
+  },
+  "movementHistory/" + eventId: {
+    "deviceKey": DEVICE_KEY,
+    "value": movement,
+    "status": status,
+    "mode": mode,
+    "time": time
+  },
+  "alerts/" + eventId: {
+    "deviceKey": DEVICE_KEY,
+    "status": status,
+    "value": movement,
+    "time": time
+  }
+}
+
+Important:
+- Generate new time for every movement.
+- Generate new eventId for every movement.
+- eventId must use the same time: eventId = "evt_" + time.
+- If status is normal, do not send alerts.
+- If status is warning or hyperactivity, send alerts.
+- Every new alert triggers a push notification when the Django notification worker is running.
